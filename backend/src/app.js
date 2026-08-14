@@ -24,9 +24,13 @@ const app = express();
 // Security middleware
 app.use(helmet());
 
-// CORS configuration
+// CORS configuration. Local Vite ports can change, so development permits the
+// active browser origin. Production stays restricted to the configured origin(s).
+const corsOrigin = process.env.NODE_ENV === 'development'
+  ? true
+  : (process.env.CORS_ORIGIN || '*').split(',').map(origin => origin.trim());
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || '*',
+  origin: corsOrigin,
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-driver-pin']
 }));
@@ -75,7 +79,7 @@ app.use((err, req, res, next) => {
 
 // Start server
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: process.env.CORS_ORIGIN || '*' } });
+const io = new Server(server, { cors: { origin: corsOrigin } });
 app.set('io', io);
 io.on('connection', socket => socket.emit('connected', { message: 'Live tracking connected' }));
 const PORT = process.env.PORT || 3000;

@@ -18,16 +18,20 @@ const serviceAccount = {
   clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
 };
 
+const hasValidPrivateKey = typeof serviceAccount.privateKey === 'string'
+  && serviceAccount.privateKey.includes('-----BEGIN PRIVATE KEY-----')
+  && serviceAccount.privateKey.includes('-----END PRIVATE KEY-----');
+
 // Validate required env vars for Firebase Admin
 // Development runs without Firebase so local GPS tracking can be tested even
 // when a machine has incomplete or placeholder Firebase environment values.
-if (process.env.NODE_ENV === 'development' || !serviceAccount.projectId || !serviceAccount.privateKey || !serviceAccount.clientEmail) {
+if (process.env.NODE_ENV === 'development' || !serviceAccount.projectId || !hasValidPrivateKey || !serviceAccount.clientEmail) {
   const devFallback = process.env.NODE_ENV === 'development';
   console.warn('Firebase Admin configuration not fully provided via env vars.');
 
   if (!devFallback) {
-    console.error('Missing Firebase Admin configuration in environment variables.\nExpected: FIREBASE_PROJECT_ID, FIREBASE_PRIVATE_KEY, FIREBASE_CLIENT_EMAIL');
-    throw new Error('Firebase Admin configuration missing. Please set environment variables.');
+    console.error('Firebase Admin configuration is missing or invalid.\nFIREBASE_PRIVATE_KEY must contain the complete PEM key, including BEGIN/END lines.');
+    throw new Error('Firebase Admin configuration missing or invalid. Set NODE_ENV=development for local tracking without Firebase.');
   }
 
   // Development fallback: provide lightweight stubs so the server can run locally without real Firebase.
